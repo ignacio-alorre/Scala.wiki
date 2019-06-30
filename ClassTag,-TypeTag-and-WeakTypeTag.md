@@ -117,7 +117,7 @@ Now we have our implicit ```ClassTag``` value available in ```extract()``` metho
 We can check the docs in search for an explanation. Indeed, it’s hidden here:
 
 ```
-**Compiler** tries to **turn unchecked type** tests in **pattern matches** into **checked ones by wrapping a (_: T)** type pattern as ```ct(_: T)```, where ```ct``` is the ```ClassTag[T]``` instance.
+Compiler tries to turn unchecked type tests in pattern matches into **checked ones by wrapping a (_: T) type pattern as ct(_: T), where ct is the ClassTag[T] instance.
 ```
 
 Basically what happens is that if we **provide** the **compiler** with an **implicit ```ClassTag```**, it **will rewrite** the **condition(s)** in pattern matching to **use** the given **tag as an extractor**. Our condition:
@@ -186,13 +186,89 @@ Main differences between ```ClassTags``` and ```TypeTags``` in one place:
 
 1- ```ClassTag``` **doesn’t know** about **“higher type”**; given a **```List[T]```**, a **```ClassTag```** only knows that the value is a **```List```** and **knows nothing about ```T```**.
 
-2- ```TypeTag``` knows about “higher type” and has a much richer type information, but cannot be used for getting type information about values at runtime. In other words, TypeTag provides runtime information about the type while ClassTag provides runtime information about the value (more specifically, information that tells us what is the actual type of the value in question at runtime).
+2- **```TypeTag```** knows about **higher type** and has a much **richer type information**, but **cannot** be used for **getting** type **information** about **values** at **runtime**. 
+
+In other words:
+* **```TypeTag```** provides **runtime information about the type**
+* **```ClassTag```** provides **runtime information about the value** (more specifically, information that tells us what is the actual type of the value in question at runtime).
+
 There’s one more thing worth mentioning regarding the difference between ClassTag and (Weak)TypeTag: ClassTag is a classical good old type class. It comes bundled with a separate implementation for each type, which makes it a standard type class pattern. On the other hand, (Weak)TypeTag is a bit more sophisticated and to use it we need to have a special import in our code, as you may have noticed in the snippet given earlier. We need to import the universe:
 
+```
 Universe provides a complete set of reflection operations which make it possible for one to reflectively inspect Scala type relations, such as membership or subtyping.
-Don’t worry, all you need to do is to simply import the correct universe, and in case of (Weak)TypeTag that is scala.reflect.runtime.universe._ (docs).
+```
 
+What you need to do is to simply import the correct universe, and in case of (Weak)TypeTag that is scala.reflect.runtime.universe. [docs](https://www.scala-lang.org/api/current/scala-reflect/index.html#scala.reflect.runtime.package)
 
+### WeakTypeTag
+
+You are probably under the impression that **```TypeTag```** and **```WeakTypeTag```** are quite similar as all the differences so far were explained in respect to the ```ClassTag```. And that is correct; they are indeed **two variants of the same tool**. But, there is an important **difference**.
+
+We saw that **```TypeTag```** is smart enough to **examine** a type as well as its **type parameters**, then their type parameters etc. **However**, all those **types were concrete**. If a **type is abstract**, **```TypeTag```** **will not** be able to **resolve it**. This is where ```WeakTypeTag``` comes into play. Let’s revise the ```TypeTag``` example for a second:
+
+```
+val list: List[Int] = List(1, 2)
+val result = Recognizer.recognize(list)
+```
+
+See that Int over there? It could have been any other concrete type, such as String, Set[Double] or MyCustomClass. But **if you have an abstract type**, **you need a ```WeakTypeTag```**.
+
+Here’s an example. Note that we need a reference to an abstract type so we will simply wrap everything in an abstract class.
+
+```scala
+import scala.reflect.runtime.universe._
+abstract class SomeClass[T] {
+
+  object Recognizer {
+    def recognize[T](x: T)(implicit tag: WeakTypeTag[T]): String =
+      tag.tpe match {
+        case TypeRef(utype, usymbol, args) =>
+          List(utype, usymbol, args).mkString("\n")
+      }
+  }
+
+  val list: List[T]
+  val result = Recognizer.recognize(list)
+  println(result)
+}
+```
+
+```scala
+new SomeClass[Int] { val list = List(1) }
+// prints:
+//   scala.type
+//   type List
+//   List(T)
+```
+
+**Resulting** type is a **```List[T]```**. If **we had used** a **```TypeTag``` instead of a ```WeakTypeTag```**, compiler would have complained that there is **no TypeTag available for List[T]**. So, you can look at **```WeakTypeTag```** as a sort of a **superset** of the **```TypeTag```**.
+
+Note that **```WeakTypeTag```** **tries** to **be** as **concrete** as possible, **so** if there is a **type tag available** **for some abstract type**, **WeakTypeTag will use that type tag** and thus **make** the **type concrete** instead of leaving it abstract.
+
+### Conclusion
+
+```scala
+import scala.reflect.classTag
+import scala.reflect.runtime.universe._
+
+val ct = classTag[String]
+val tt = typeTag[List[Int]]
+val wtt = weakTypeTag[List[Int]]
+
+val array = ct.newArray(3)
+array.update(2, "Third")
+
+println(array.mkString(","))
+println(tt.tpe)
+println(wtt.equals(tt))
+
+//  prints:
+//    null,null,Third
+//    List[Int]
+//    true
+```
+
+We saw three constructs, ```ClassTag```, ```TypeTag``` and ```WeakTypeTag```, that will get you through most of your type erasure troubles in your everyday Scala life. Note that **using tags** (which is basically reflection under the hood) **can slow things down** and **make** the generated **code** significantly **bigger**, so don’t go around adding implicit type tags all over your library to make the compiler smarter “just in case” and for no practical reason. Save them for when you really need them. And when you do need them, they will provide a powerful weapon against JVM’s type erasure.1
 
 
 Sources:
