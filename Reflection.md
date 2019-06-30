@@ -79,7 +79,7 @@ p: Any = Person(Mike)
 
 ### 3- ACCESSING AND INVOKING MEMBERS OF RUNTIME TYPES
 
-In general, members of runtime types are accessed using an appropriate ```invoker``` mirror (mirrors are expanded upon below). Let’s walk through an example using the REPL:
+In general, **members of runtime types** are accessed using an appropriate **invoker** mirror. Let’s walk through an example using the REPL:
 
 ```scala
 scala> case class Purchase(name: String, orderNumber: Int, var shipped: Boolean)
@@ -89,7 +89,7 @@ scala> val p = Purchase("Jeff Lebowski", 23819, false)
 p: Purchase = Purchase(Jeff Lebowski,23819,false)
 ```
 
-In this example, we will attempt to get and set the shipped field of Purchase p, reflectively.
+In this example, we will attempt to get and set the shipped field of ```Purchase p```, reflectively.
 
 ```scala
 scala> import scala.reflect.runtime.{universe => ru}
@@ -99,14 +99,14 @@ scala> val m = ru.runtimeMirror(p.getClass.getClassLoader)
 m: scala.reflect.runtime.universe.Mirror = JavaMirror with ...
 ```
 
-As we did in the previous example, we’ll begin by obtaining a mirror m, which makes all classes and types available that are loaded by the classloader that also loaded the class of p (Purchase), which we need in order to access member shipped.
+As we did in the previous example, we’ll begin by obtaining a ```mirror m```, which makes all classes and types available that are loaded by the classloader that also loaded the class of p (Purchase), which we need in order to access member shipped.
 
 ```scala
 scala> val shippingTermSymb = ru.typeOf[Purchase].decl(ru.TermName("shipped")).asTerm
 shippingTermSymb: scala.reflect.runtime.universe.TermSymbol = method shipped
 ```
 
-We now look up the declaration of the shipped field, which gives us a TermSymbol (a type of Symbol). We’ll need to use this Symbol later to obtain a mirror that gives us access to the value of this field (for some instance).
+We now look up the declaration of the shipped field, which gives us a ```TermSymbol``` (a type of Symbol). We’ll need to use this Symbol later to obtain a mirror that gives us access to the value of this field (for some instance).
 
 ```scala
 scala> val im = m.reflect(p)
