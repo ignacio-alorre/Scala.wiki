@@ -79,7 +79,7 @@ Type tags are divided into three separate types:
 
 TypeTag and WeakTypeTag are actually two flavours of the same thing with only one significant difference while ClassTag is a quite different construct.
 
-**ClassTag**
+### ClassTag
 
 Let’s get back to our extractor example and see how we can fix the type erasure problem. All we’re going to do now is add a single implicit parameter to the extract() method:
 
@@ -110,11 +110,55 @@ This is how it works, when we require an implicit value that is of type ```Class
 If an implicit value of type u.ClassTag[T] is required, the compiler will make one up on demand.
 ```
 
-So, the compiler will provide us with an implicit instance of a needed ClassTag. This mechanism will also be used with TypeTag and WeakTypeTag.
+So, the compiler will provide us with an implicit instance of a needed ```ClassTag```. This mechanism will also be used with ```TypeTag``` and ```WeakTypeTag```.
 
-Now we have our implicit ClassTag value available in extract() method. What happens once we’re inside the method body? Look at the example once again — not only did the compiler automatically provide us with the value for our implicit parameter tag, which is nice enough, but we never needed to use the parameter itself. We never had to do anything with the “tag” value. It’s the mere existence of it that allowed our pattern matching to successfully match the String elements in our list. OK, that’s pretty nice of the compiler, but it feels like there’s too much “magical stuff” going on. Let’s see that in more detail.
+Now we have our implicit ```ClassTag``` value available in ```extract()``` method. Now, if we check inside the method body, not only did the **compiler automatically provide** us with the value for our **implicit parameter ```tag```**, but we **never needed** to **use** the **parameter** itself. We never had to do anything with the ```tag``` value. It’s the **mere existence** of it that allowed our pattern matching to successfully match the String elements in our list. Let’s see how this happens in more detail.
 
 We can check the docs in search for an explanation. Indeed, it’s hidden here:
+
+```
+**Compiler** tries to **turn unchecked type** tests in **pattern matches** into **checked ones by wrapping a (_: T)** type pattern as ```ct(_: T)```, where ```ct``` is the ```ClassTag[T]``` instance.
+```
+
+Basically what happens is that if we **provide** the **compiler** with an **implicit ```ClassTag```**, it **will rewrite** the **condition(s)** in pattern matching to **use** the given **tag as an extractor**. Our condition:
+
+```scala
+case element: T => Some(element)
+```
+
+**gets translated by the compiler** (if there is an **implicit tag** in scope) into this:
+
+```scala
+case (element @ tag(_: T)) => Some(element)
+```
+
+In case you never saw the **@ construct** before, it’s just **a way** of **giving a name to the class you’re matching**, for example:
+
+```scala
+case Foo(p, q) => // we can only reference parameters via p and q
+case f @ Foo(p, q) => // we can reference the whole object via f
+```
+
+If there is **no available implicit ClassTag** for **type T** to be used, compiler will be crippled (due to lack of type information) and it **will issue a warning** that our **pattern matching** will **suffer** from **type erasure** on type **T**. **Compilation** won’t break, but **don’t** expect compiler to **know what T is** when we get to **pattern matching** (since it will be erased by the JVM at runtime). If **we** do **provide an implicit ClassTag for type T**, **compiler** will be happy to **provide** a proper ClassTag at compile-time as we have seen in our example. The **tag** will **bring** along the **information** about **T being a String** and type erasure cannot touch it.
+
+However there’s one important weakness. If **we wanted** to **differentiate** our **types** on a **higher level** and get **values** of **List[Int]** from our initial list while **ignoring** e.g. **List[String]**, we would **not be able** to do so:
+
+```scala
+val list: List[List[Any]] = List(List(1, 2), List("a", "b"))
+val result = Extractor.extract[List[Int]](list)
+println(result) // List(List(1, 2), List(a, b))
+```
+
+We **wanted to extract only List[Int], but we got a List[String] too**. The problem is **Class tags cannot differentiate on a higher level**. Only on the first one. This means that our **extractor can differentiate** between e.g. **sets and lists**, but it **cannot** tell apart one list from another (e.g. **List[Int] vs List[String]**). Of course, it’s not just the lists — **this goes for all generic traits/classes.**
+
+### TypeTag
+
+Where ```ClassTag``` fails, **```TypeTag```** succeeds gloriously. It **can differentiate a List[String] from a List[Integer]**. It can go deeper too, such as differentiating List[Set[Int]] from List[Set[String]. This is possible **because TypeTag** has **richer information** about the **generic type** at run time. We can easily get the full path of the type in question, as well as all the nested types (if there are any). **To get this information**, you just need to **invoke tpe()** on a **given tag**.
+
+The **implicit tag** parameter is provided by the **compiler**, just like with **```ClassTag```**. Pay attention to the **args** argument — it’s the one that contains additional type information which **ClassTag** doesn’t have (information about List being parameterized by Int).
+
+
+
 
 
 Sources:
