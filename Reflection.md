@@ -157,6 +157,27 @@ Where ```ClassTag``` fails, **```TypeTag```** succeeds gloriously. It **can diff
 
 The **implicit tag** parameter is provided by the **compiler**, just like with **```ClassTag```**. Pay attention to the **args** argument — it’s the one that contains additional type information which **ClassTag** doesn’t have (information about List being parameterized by Int).
 
+Implicit for this can be found [here](https://mvnrepository.com/artifact/org.scala-lang/scala-reflect)
+
+```scala
+import scala.reflect.runtime.universe._
+object Recognizer {
+  def recognize[T](x: T)(implicit tag: TypeTag[T]): String =
+    tag.tpe match {
+      case TypeRef(utype, usymbol, args) =>
+        List(utype, usymbol, args).mkString("\n")
+    }
+}
+
+val list: List[Int] = List(1, 2)
+val result = Recognizer.recognize(list)
+println(result)
+// prints:
+//   scala.type
+//   type List
+//   List(Int)
+```
+
 
 
 
