@@ -77,6 +77,58 @@ scala> val p = ctorm("Mike")
 p: Any = Person(Mike)
 ```
 
+### 3- ACCESSING AND INVOKING MEMBERS OF RUNTIME TYPES
+
+In general, members of runtime types are accessed using an appropriate ```invoker``` mirror (mirrors are expanded upon below). Let’s walk through an example using the REPL:
+
+```scala
+scala> case class Purchase(name: String, orderNumber: Int, var shipped: Boolean)
+defined class Purchase
+
+scala> val p = Purchase("Jeff Lebowski", 23819, false)
+p: Purchase = Purchase(Jeff Lebowski,23819,false)
+```
+
+In this example, we will attempt to get and set the shipped field of Purchase p, reflectively.
+
+```scala
+scala> import scala.reflect.runtime.{universe => ru}
+import scala.reflect.runtime.{universe=>ru}
+
+scala> val m = ru.runtimeMirror(p.getClass.getClassLoader)
+m: scala.reflect.runtime.universe.Mirror = JavaMirror with ...
+```
+
+As we did in the previous example, we’ll begin by obtaining a mirror m, which makes all classes and types available that are loaded by the classloader that also loaded the class of p (Purchase), which we need in order to access member shipped.
+
+```scala
+scala> val shippingTermSymb = ru.typeOf[Purchase].decl(ru.TermName("shipped")).asTerm
+shippingTermSymb: scala.reflect.runtime.universe.TermSymbol = method shipped
+```
+
+We now look up the declaration of the shipped field, which gives us a TermSymbol (a type of Symbol). We’ll need to use this Symbol later to obtain a mirror that gives us access to the value of this field (for some instance).
+
+```scala
+scala> val im = m.reflect(p)
+im: scala.reflect.runtime.universe.InstanceMirror = instance mirror for Purchase(Jeff Lebowski,23819,false)
+
+scala> val shippingFieldMirror = im.reflectField(shippingTermSymb)
+shippingFieldMirror: scala.reflect.runtime.universe.FieldMirror = field mirror for Purchase.shipped (bound to Purchase(Jeff Lebowski,23819,false))
+```
+
+In order to access a specific instance’s shipped member, we need a mirror for our specific instance, p’s instance mirror, im. Given our instance mirror, we can obtain a ```FieldMirror``` for any ```TermSymbol``` representing a field of p’s type.
+
+Now that we have a ```FieldMirror``` for our specific field, we can use methods get and set to get/set our specific instance’s shipped member. Let’s change the status of shipped to true.
+
+```scala
+scala> shippingFieldMirror.get
+res7: Any = false
+
+scala> shippingFieldMirror.set(true)
+
+scala> shippingFieldMirror.get
+res9: Any = true
+```
 
 
 Source: https://docs.scala-lang.org/overviews/reflection/overview.html
