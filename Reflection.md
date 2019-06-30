@@ -178,6 +178,19 @@ println(result)
 //   List(Int)
 ```
 
+In this example there is a new object ```**Recognizer**```. We **cannot implement an Extractor using TypeTags**. Good thing about them is having **more information about the type**, such as knowing about the higher types (that is, being able to differentiate List[X] from List[Y]), but their **downside** is that they **cannot be used on objects at runtime**.
+
+We can **use the ```TypeTag```** to get **information** about a certain **type at runtime**, but we **cannot use it to find out the type of some object at runtime**. To summarise, what we passed to ```recognize()``` was a straightforward ```List[Int]```; it was the declared type of our ```List(1,2)``` value. But if we declared our ```List(1, 2)``` as a ```List[Any]```, ```TypeTag``` would tell us that we passed a ```List[Any]``` to it.
+
+Main differences between ```ClassTags``` and ```TypeTags``` in one place:
+
+1- ```ClassTag``` **doesn’t know** about **“higher type”**; given a **```List[T]```**, a **```ClassTag```** only knows that the value is a **```List```** and **knows nothing about ```T```**.
+
+2- ```TypeTag``` knows about “higher type” and has a much richer type information, but cannot be used for getting type information about values at runtime. In other words, TypeTag provides runtime information about the type while ClassTag provides runtime information about the value (more specifically, information that tells us what is the actual type of the value in question at runtime).
+There’s one more thing worth mentioning regarding the difference between ClassTag and (Weak)TypeTag: ClassTag is a classical good old type class. It comes bundled with a separate implementation for each type, which makes it a standard type class pattern. On the other hand, (Weak)TypeTag is a bit more sophisticated and to use it we need to have a special import in our code, as you may have noticed in the snippet given earlier. We need to import the universe:
+
+Universe provides a complete set of reflection operations which make it possible for one to reflectively inspect Scala type relations, such as membership or subtyping.
+Don’t worry, all you need to do is to simply import the correct universe, and in case of (Weak)TypeTag that is scala.reflect.runtime.universe._ (docs).
 
 
 
