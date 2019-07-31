@@ -12,5 +12,13 @@ if(newMap .keySet.exists(_ == "idx"))
 else
     println("The Map doesn't contain the key idx")
 ```
+**Checking if a particular key,value tuple exists in the Map**
+
+```scala
+newMap.exists(_ == ("idx","0001"))
+newMap.exists(_ == "idx" -> "0001")
+
+// Will return true in case the tuple exits in the Map
+```
 
 
