@@ -35,15 +35,17 @@ Rewriting an example with the factorial:
 
 **Implementation Consideration**: If a function calls itself as its last action, the function's stack frame can be reused. This is called *tail recursion*.
 
+```
 => Tail recursive functions are iterative processes
+```
 
 In general, if the last action of a function consists of calling a function (which may be the same), one stack frame would be sufficient for both functions. Such calls are called *tail-calls*.
 
 If we compare now the two algorithms we mentioned above
 
-<img src="/ignacio-alorre/Scala/blob/master/_Images/tr4.png" alt="tr4" width="800"/>
+<img src="/ignacio-alorre/Scala/blob/master/_Images/tr4.png" alt="tr4" width="500"/>
 
-<img src="/ignacio-alorre/Scala/blob/master/_Images/tr5.png" alt="tr5" width="800"/>
+<img src="/ignacio-alorre/Scala/blob/master/_Images/tr5.png" alt="tr5" width="500"/>
 
 We can see that in the case of **factorial**, besides ```factorial(n-1)``` there is still work to be done, we need to multiply the result by ```n```. For this reason, this algorithm is not a tail-recursive call.
 
