@@ -47,9 +47,11 @@ for (a <- numList if a != 3 ; if a < 8)
 
 You can store return value from a "for" loop in a variable or can return through a function. To do so, you prefix the body of the ´for´ expression by the keyword ```yield```
 
+```scala
 var retVal = for{ var x <- list if condition1;
 if condition2...
 } yield x
+```
 
 *Note*: The curly braces have been used to keep the variables and conditions and ```retVal``` is a variable where all the values of the will be stored in the form of a collection 
 
